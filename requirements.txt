@@ -1,0 +1,34 @@
+# AI core
+torch
+torchvision
+ultralytics
+timm
+opencv-python
+numpy
+
+# Backend + client (FastAPI, dashboard, cloud mode)
+fastapi
+uvicorn[standard]
+python-multipart
+requests
+websockets>=12     # WebSocket client (End-Sem goal B)
+cryptography       # self-signed HTTPS certificate for the phone browser app (server.py --https)
+
+# Faster models (End-Sem goal C): ONNX Runtime; onnx + onnxslim only needed by export_onnx.py
+onnxruntime
+onnx
+onnxslim
+
+# Metric depth (Depth Anything V2, distances in metres) + QR code for the phone link
+transformers
+qrcode[pil]
+
+# Voice alerts
+gTTS        # natural Google voice (needs internet the first time each sentence is spoken)
+pygame      # non-blocking audio playback
+pyttsx3     # offline voice fallback (Windows SAPI5)
+
+# Evaluation scripts only (eval/)
+scipy
+# MTCNN: install separately, otherwise it may change your torch version:
+#   pip install --no-deps facenet-pytorch

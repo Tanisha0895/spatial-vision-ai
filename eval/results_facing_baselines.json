@@ -1,0 +1,651 @@
+{
+ "train_n": 1287,
+ "test_n": 1301,
+ "train_missing_kp": 32,
+ "test_missing_kp": 28,
+ "train_dist": {
+  "FRONT": 757,
+  "LEFT": 178,
+  "RIGHT": 194,
+  "BACK": 158
+ },
+ "test_dist": {
+  "FRONT": 851,
+  "LEFT": 177,
+  "RIGHT": 152,
+  "BACK": 121
+ },
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "models": {
+  "Proposed (rule-based)": {
+   "acc_mean": 0.8517,
+   "acc_std": 0.0,
+   "macro_f1_mean": 0.7608,
+   "macro_f1_std": 0.0,
+   "wilson_95ci": [
+    0.8313,
+    0.8699
+   ],
+   "train_s": 0.0,
+   "infer_ms_per_1000": 4.98,
+   "size_kb": 0.0,
+   "params": "7 thresholds/rules",
+   "per_class": {
+    "FRONT": {
+     "precision": 0.922,
+     "recall": 0.929,
+     "f1": 0.926,
+     "support": 851
+    },
+    "LEFT": {
+     "precision": 0.733,
+     "recall": 0.746,
+     "f1": 0.739,
+     "support": 177
+    },
+    "RIGHT": {
+     "precision": 0.717,
+     "recall": 0.684,
+     "f1": 0.7,
+     "support": 152
+    },
+    "BACK": {
+     "precision": 0.686,
+     "recall": 0.669,
+     "f1": 0.678,
+     "support": 121
+    }
+   }
+  },
+  "Logistic Regression": {
+   "acc_mean": 0.9339,
+   "acc_std": 0.0,
+   "macro_f1_mean": 0.896,
+   "macro_f1_std": 0.0,
+   "wilson_95ci": [
+    0.9191,
+    0.9462
+   ],
+   "train_s": 0.04,
+   "infer_ms_per_1000": 0.82,
+   "size_kb": 3.9,
+   "per_class": {
+    "FRONT": {
+     "precision": 0.956,
+     "recall": 0.975,
+     "f1": 0.966,
+     "support": 851
+    },
+    "LEFT": {
+     "precision": 0.889,
+     "recall": 0.859,
+     "f1": 0.874,
+     "support": 177
+    },
+    "RIGHT": {
+     "precision": 0.884,
+     "recall": 0.849,
+     "f1": 0.866,
+     "support": 152
+    },
+    "BACK": {
+     "precision": 0.897,
+     "recall": 0.86,
+     "f1": 0.878,
+     "support": 121
+    }
+   }
+  },
+  "SVM (RBF)": {
+   "acc_mean": 0.927,
+   "acc_std": 0.0,
+   "macro_f1_mean": 0.8835,
+   "macro_f1_std": 0.0,
+   "wilson_95ci": [
+    0.9115,
+    0.9399
+   ],
+   "train_s": 0.03,
+   "infer_ms_per_1000": 31.73,
+   "size_kb": 189.0,
+   "per_class": {
+    "FRONT": {
+     "precision": 0.947,
+     "recall": 0.978,
+     "f1": 0.962,
+     "support": 851
+    },
+    "LEFT": {
+     "precision": 0.903,
+     "recall": 0.842,
+     "f1": 0.871,
+     "support": 177
+    },
+    "RIGHT": {
+     "precision": 0.841,
+     "recall": 0.836,
+     "f1": 0.838,
+     "support": 152
+    },
+    "BACK": {
+     "precision": 0.925,
+     "recall": 0.81,
+     "f1": 0.863,
+     "support": 121
+    }
+   }
+  },
+  "Random Forest": {
+   "acc_mean": 0.9394,
+   "acc_std": 0.0009,
+   "macro_f1_mean": 0.9053,
+   "macro_f1_std": 0.0015,
+   "wilson_95ci": [
+    0.9241,
+    0.9503
+   ],
+   "train_s": 1.01,
+   "infer_ms_per_1000": 72.84,
+   "size_kb": 4647.5,
+   "per_class": {
+    "FRONT": {
+     "precision": 0.952,
+     "recall": 0.984,
+     "f1": 0.968,
+     "support": 851
+    },
+    "LEFT": {
+     "precision": 0.916,
+     "recall": 0.864,
+     "f1": 0.89,
+     "support": 177
+    },
+    "RIGHT": {
+     "precision": 0.906,
+     "recall": 0.822,
+     "f1": 0.862,
+     "support": 152
+    },
+    "BACK": {
+     "precision": 0.906,
+     "recall": 0.876,
+     "f1": 0.891,
+     "support": 121
+    }
+   }
+  },
+  "XGBoost": {
+   "acc_mean": 0.9385,
+   "acc_std": 0.0,
+   "macro_f1_mean": 0.9015,
+   "macro_f1_std": 0.0,
+   "wilson_95ci": [
+    0.9241,
+    0.9503
+   ],
+   "train_s": 2.42,
+   "infer_ms_per_1000": 13.43,
+   "size_kb": 1416.5,
+   "per_class": {
+    "FRONT": {
+     "precision": 0.953,
+     "recall": 0.982,
+     "f1": 0.968,
+     "support": 851
+    },
+    "LEFT": {
+     "precision": 0.918,
+     "recall": 0.881,
+     "f1": 0.899,
+     "support": 177
+    },
+    "RIGHT": {
+     "precision": 0.912,
+     "recall": 0.822,
+     "f1": 0.865,
+     "support": 152
+    },
+    "BACK": {
+     "precision": 0.889,
+     "recall": 0.86,
+     "f1": 0.874,
+     "support": 121
+    }
+   }
+  },
+  "MLP": {
+   "acc_mean": 0.9176,
+   "acc_std": 0.0107,
+   "macro_f1_mean": 0.8738,
+   "macro_f1_std": 0.0192,
+   "wilson_95ci": [
+    0.9132,
+    0.9413
+   ],
+   "train_s": 0.29,
+   "infer_ms_per_1000": 2.0,
+   "size_kb": 363.7,
+   "per_class": {
+    "FRONT": {
+     "precision": 0.945,
+     "recall": 0.973,
+     "f1": 0.959,
+     "support": 851
+    },
+    "LEFT": {
+     "precision": 0.893,
+     "recall": 0.847,
+     "f1": 0.87,
+     "support": 177
+    },
+    "RIGHT": {
+     "precision": 0.881,
+     "recall": 0.829,
+     "f1": 0.854,
+     "support": 152
+    },
+    "BACK": {
+     "precision": 0.912,
+     "recall": 0.86,
+     "f1": 0.885,
+     "support": 121
+    }
+   }
+  }
+ },
+ "mlp_curve": {
+  "loss": [
+   1.237673629938276,
+   1.083914142347151,
+   1.0210014590891041,
+   0.9338806554766629,
+   0.8493600985417911,
+   0.762784719075175,
+   0.6795346566299166,
+   0.5972329438410529,
+   0.5224991214115439,
+   0.4541550910888119,
+   0.4008228694349437,
+   0.3545884394975999,
+   0.32288893547138375,
+   0.2962483361058946,
+   0.27679411364274337,
+   0.2620968452623985,
+   0.2528409585764753,
+   0.24434028157540083,
+   0.23755279628663134,
+   0.23216378301567786,
+   0.22787299909767775,
+   0.2255538277806595,
+   0.22237230525043414
+  ],
+  "val_acc": [
+   0.6201550387596899,
+   0.6201550387596899,
+   0.6201550387596899,
+   0.6201550387596899,
+   0.7131782945736435,
+   0.7441860465116279,
+   0.7984496124031008,
+   0.8682170542635659,
+   0.8914728682170543,
+   0.9069767441860465,
+   0.9069767441860465,
+   0.9147286821705426,
+   0.8992248062015504,
+   0.8992248062015504,
+   0.8914728682170543,
+   0.9069767441860465,
+   0.9069767441860465,
+   0.9069767441860465,
+   0.9069767441860465,
+   0.9069767441860465,
+   0.9069767441860465,
+   0.9069767441860465,
+   0.9069767441860465
+  ]
+ },
+ "mcnemar_vs_proposed": {
+  "Logistic Regression": {
+   "n10_only_A_correct": 18,
+   "n01_only_B_correct": 125,
+   "p_value": 0.0
+  },
+  "SVM (RBF)": {
+   "n10_only_A_correct": 30,
+   "n01_only_B_correct": 128,
+   "p_value": 0.0
+  },
+  "Random Forest": {
+   "n10_only_A_correct": 22,
+   "n01_only_B_correct": 135,
+   "p_value": 0.0
+  },
+  "XGBoost": {
+   "n10_only_A_correct": 23,
+   "n01_only_B_correct": 136,
+   "p_value": 0.0
+  },
+  "MLP": {
+   "n10_only_A_correct": 24,
+   "n01_only_B_correct": 124,
+   "p_value": 0.0
+  }
+ },
+ "best_baseline": "Random Forest",
+ "confusion": {
+  "labels": [
+   "FRONT",
+   "LEFT",
+   "RIGHT",
+   "BACK"
+  ],
+  "Proposed (rule-based)": [
+   [
+    791,
+    30,
+    25,
+    5
+   ],
+   [
+    27,
+    132,
+    2,
+    16
+   ],
+   [
+    32,
+    0,
+    104,
+    16
+   ],
+   [
+    8,
+    18,
+    14,
+    81
+   ]
+  ],
+  "Random Forest": [
+   [
+    837,
+    6,
+    8,
+    0
+   ],
+   [
+    15,
+    153,
+    3,
+    6
+   ],
+   [
+    21,
+    1,
+    125,
+    5
+   ],
+   [
+    6,
+    7,
+    2,
+    106
+   ]
+  ]
+ },
+ "ablation": {
+  "full": {
+   "desc": "complete method",
+   "acc": 0.8517,
+   "macro_f1": 0.7608,
+   "back_recall": 0.669,
+   "left_recall": 0.746,
+   "right_recall": 0.684
+  },
+  "no_profile": {
+   "desc": "one-ear profile rule removed",
+   "acc": 0.8278,
+   "macro_f1": 0.709,
+   "back_recall": 0.934,
+   "left_recall": 0.559,
+   "right_recall": 0.487
+  },
+  "no_back_cue": {
+   "desc": "left/right-order back cue removed",
+   "acc": 0.8701,
+   "macro_f1": 0.803,
+   "back_recall": 0.669,
+   "left_recall": 0.808,
+   "right_recall": 0.77
+  },
+  "eyes_only": {
+   "desc": "ear geometry removed (eyes decide yaw)",
+   "acc": 0.8517,
+   "macro_f1": 0.7608,
+   "back_recall": 0.669,
+   "left_recall": 0.746,
+   "right_recall": 0.684
+  }
+ },
+ "robustness": {
+  "noise_px": [
+   0,
+   2,
+   5,
+   10
+  ],
+  "drop_frac": [
+   0.0,
+   0.1,
+   0.3
+  ],
+  "methods": {
+   "Proposed (rule-based)": {
+    "noise_f1": [
+     0.7608,
+     0.7407,
+     0.6645,
+     0.5767
+    ],
+    "drop_f1": [
+     0.7608,
+     0.6421,
+     0.4914
+    ]
+   },
+   "Logistic Regression": {
+    "noise_f1": [
+     0.896,
+     0.8935,
+     0.8845,
+     0.8689
+    ],
+    "drop_f1": [
+     0.896,
+     0.811,
+     0.7115
+    ]
+   },
+   "SVM (RBF)": {
+    "noise_f1": [
+     0.8835,
+     0.885,
+     0.882,
+     0.8745
+    ],
+    "drop_f1": [
+     0.8835,
+     0.8509,
+     0.781
+    ]
+   },
+   "Random Forest": {
+    "noise_f1": [
+     0.9053,
+     0.9076,
+     0.903,
+     0.8924
+    ],
+    "drop_f1": [
+     0.9053,
+     0.9012,
+     0.8968
+    ]
+   },
+   "XGBoost": {
+    "noise_f1": [
+     0.9015,
+     0.9046,
+     0.9003,
+     0.8791
+    ],
+    "drop_f1": [
+     0.9015,
+     0.8949,
+     0.8737
+    ]
+   },
+   "MLP": {
+    "noise_f1": [
+     0.8738,
+     0.8745,
+     0.8754,
+     0.8703
+    ],
+    "drop_f1": [
+     0.8738,
+     0.8445,
+     0.7871
+    ]
+   }
+  }
+ },
+ "reduced_training": {
+  "fractions": [
+   0.1,
+   0.25,
+   0.5,
+   1.0
+  ],
+  "methods": {
+   "Logistic Regression": [
+    0.8949,
+    0.9205,
+    0.9234,
+    0.9339
+   ],
+   "SVM (RBF)": [
+    0.889,
+    0.9127,
+    0.913,
+    0.927
+   ],
+   "Random Forest": [
+    0.9098,
+    0.9285,
+    0.9324,
+    0.94
+   ],
+   "XGBoost": [
+    0.8846,
+    0.9241,
+    0.9271,
+    0.9385
+   ],
+   "MLP": [
+    0.6274,
+    0.8031,
+    0.9095,
+    0.9247
+   ]
+  },
+  "proposed_const": 0.8517
+ },
+ "permutation_importance_top12": [
+  {
+   "feature": "l_sho_x",
+   "mean": 0.0118,
+   "std": 0.0027
+  },
+  {
+   "feature": "r_sho_x",
+   "mean": 0.0118,
+   "std": 0.0026
+  },
+  {
+   "feature": "r_hip_x",
+   "mean": 0.0091,
+   "std": 0.0018
+  },
+  {
+   "feature": "r_eye_c",
+   "mean": 0.006,
+   "std": 0.0015
+  },
+  {
+   "feature": "r_ear_c",
+   "mean": 0.0059,
+   "std": 0.0016
+  },
+  {
+   "feature": "l_elb_x",
+   "mean": 0.0047,
+   "std": 0.0021
+  },
+  {
+   "feature": "r_elb_x",
+   "mean": 0.0045,
+   "std": 0.0016
+  },
+  {
+   "feature": "r_wri_x",
+   "mean": 0.0036,
+   "std": 0.0015
+  },
+  {
+   "feature": "l_ear_c",
+   "mean": 0.0032,
+   "std": 0.0017
+  },
+  {
+   "feature": "l_wri_x",
+   "mean": 0.0025,
+   "std": 0.0018
+  },
+  {
+   "feature": "l_eye_c",
+   "mean": 0.0017,
+   "std": 0.0017
+  },
+  {
+   "feature": "l_hip_x",
+   "mean": 0.0014,
+   "std": 0.0014
+  }
+ ],
+ "ablation_dev_trainval": {
+  "full": {
+   "acc": 0.8625,
+   "macro_f1": 0.8123
+  },
+  "no_profile": {
+   "acc": 0.8159,
+   "macro_f1": 0.7223
+  },
+  "no_back_cue": {
+   "acc": 0.878,
+   "macro_f1": 0.8422
+  },
+  "eyes_only": {
+   "acc": 0.8625,
+   "macro_f1": 0.8123
+  },
+  "note": "variant selection done on the development set only; test numbers in 'ablation'"
+ }
+}

@@ -1,0 +1,57 @@
+{
+ "frame": "640x480",
+ "frames": 100,
+ "conf": 0.45,
+ "cpu_threads": 2,
+ "device": "cpu",
+ "models": {
+  "yolov8n": {
+   "ms": 69.8,
+   "fps": 14.3
+  },
+  "yolov8s": {
+   "ms": 176.4,
+   "fps": 5.7
+  },
+  "yolov8m": {
+   "ms": 421.8,
+   "fps": 2.4
+  },
+  "yolov8l": {
+   "ms": 903.4,
+   "fps": 1.1
+  },
+  "yolov9t": {
+   "ms": 73.1,
+   "fps": 13.7
+  },
+  "yolov9s": {
+   "ms": 187.8,
+   "fps": 5.3
+  },
+  "yolov9m": {
+   "ms": 471.9,
+   "fps": 2.1
+  },
+  "yolov9c": {
+   "ms": 621.0,
+   "fps": 1.6
+  },
+  "yolov10n": {
+   "ms": 78.5,
+   "fps": 12.7
+  },
+  "yolov10s": {
+   "ms": 141.3,
+   "fps": 7.1
+  },
+  "yolov10m": {
+   "ms": 361.8,
+   "fps": 2.8
+  },
+  "yolov10l": {
+   "ms": 714.6,
+   "fps": 1.4
+  }
+ }
+}

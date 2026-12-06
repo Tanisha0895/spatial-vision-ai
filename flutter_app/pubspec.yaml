@@ -1,0 +1,25 @@
+name: spatial_vision_app
+description: "Spatial Vision AI - native phone app (End-Sem goal A). Talks to server.py over WebSocket."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  camera: ^0.11.0            # phone camera
+  web_socket_channel: ^3.0.1 # WebSocket to the server (End-Sem goal B)
+  flutter_tts: ^4.2.0        # phone's own text-to-speech voice
+  speech_to_text: ^7.0.0     # voice commands
+  wakelock_plus: ^1.2.8      # keep the screen on while guiding
+  shared_preferences: ^2.3.2 # remember the server address
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

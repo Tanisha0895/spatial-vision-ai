@@ -1,0 +1,17 @@
+{
+ "server": "http://127.0.0.1:8000",
+ "frames": 60,
+ "jpeg_kb_mean": 79.9,
+ "HTTP POST": {
+  "round_trip_ms_median": 150.5,
+  "server_ms_median": 144.0,
+  "transport_overhead_ms_median": 6.36,
+  "transport_overhead_ms_p90": 9.59
+ },
+ "WebSocket": {
+  "round_trip_ms_median": 163.4,
+  "server_ms_median": 159.1,
+  "transport_overhead_ms_median": 6.76,
+  "transport_overhead_ms_p90": 11.13
+ }
+}

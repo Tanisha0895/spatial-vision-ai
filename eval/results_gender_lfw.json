@@ -1,0 +1,116 @@
+{
+ "dataset": "LFW (Labeled Faces in the Wild), public gender lists",
+ "images": 13225,
+ "face_found": 13225,
+ "face_not_found": 0,
+ "face_detector": "YuNet (same as live system)",
+ "tuning": "none (official preprocessing)",
+ "models": {
+  "insightface": {
+   "faces": 13225,
+   "accuracy": 0.9716,
+   "balanced_accuracy": 0.9486,
+   "macro_f1": 0.9582,
+   "per_class": {
+    "MALE": {
+     "precision": 0.9737,
+     "recall": 0.9902,
+     "f1": 0.9818,
+     "support": 10264
+    },
+    "FEMALE": {
+     "precision": 0.9638,
+     "recall": 0.9071,
+     "f1": 0.9346,
+     "support": 2961
+    }
+   },
+   "confusion": {
+    "MALE": {
+     "MALE": 10163,
+     "FEMALE": 101,
+     "UNKNOWN": 0
+    },
+    "FEMALE": {
+     "MALE": 275,
+     "FEMALE": 2686,
+     "UNKNOWN": 0
+    }
+   },
+   "ms_per_face": 1.02,
+   "by_face_angle": {
+    "frontal (|r|<0.10)": {
+     "faces": 7079,
+     "accuracy": 0.9709,
+     "balanced_accuracy": 0.9484,
+     "macro_f1": 0.958
+    },
+    "slightly turned (0.10-0.25)": {
+     "faces": 4890,
+     "accuracy": 0.9716,
+     "balanced_accuracy": 0.9495,
+     "macro_f1": 0.9585
+    },
+    "strongly turned (>0.25)": {
+     "faces": 1256,
+     "accuracy": 0.9753,
+     "balanced_accuracy": 0.9459,
+     "macro_f1": 0.9575
+    }
+   }
+  },
+  "googlenet": {
+   "faces": 13225,
+   "accuracy": 0.9437,
+   "balanced_accuracy": 0.9214,
+   "macro_f1": 0.9194,
+   "per_class": {
+    "MALE": {
+     "precision": 0.9656,
+     "recall": 0.9618,
+     "f1": 0.9637,
+     "support": 10264
+    },
+    "FEMALE": {
+     "precision": 0.8694,
+     "recall": 0.8811,
+     "f1": 0.8752,
+     "support": 2961
+    }
+   },
+   "confusion": {
+    "MALE": {
+     "MALE": 9872,
+     "FEMALE": 392,
+     "UNKNOWN": 0
+    },
+    "FEMALE": {
+     "MALE": 352,
+     "FEMALE": 2609,
+     "UNKNOWN": 0
+    }
+   },
+   "ms_per_face": 36.93,
+   "by_face_angle": {
+    "frontal (|r|<0.10)": {
+     "faces": 7079,
+     "accuracy": 0.9402,
+     "balanced_accuracy": 0.9156,
+     "macro_f1": 0.9157
+    },
+    "slightly turned (0.10-0.25)": {
+     "faces": 4890,
+     "accuracy": 0.9485,
+     "balanced_accuracy": 0.9301,
+     "macro_f1": 0.9268
+    },
+    "strongly turned (>0.25)": {
+     "faces": 1256,
+     "accuracy": 0.9451,
+     "balanced_accuracy": 0.9223,
+     "macro_f1": 0.9104
+    }
+   }
+  }
+ }
+}

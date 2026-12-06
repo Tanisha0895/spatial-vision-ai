@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spatial AI - Vision & Depth Heatmap Mission Control</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-base: #090d16;
+            --bg-card: rgba(18, 24, 38, 0.75);
+            --bg-card-border: rgba(255, 255, 255, 0.08);
+            --accent-cyan: #06b6d4;
+            --accent-blue: #3b82f6;
+            --danger-red: #ef4444;
+            --warning-amber: #f59e0b;
+            --safe-green: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --font-main: 'Plus Jakarta Sans', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(239, 68, 68, 0.06) 0%, transparent 40%);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1540px;
+            margin: 0 auto;
+        }
+
+        /* HEADER */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--bg-card-border);
+            border-radius: 16px;
+            padding: 18px 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #06b6d4, #3b82f6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+        }
+
+        .brand-logo svg {
+            width: 24px;
+            height: 24px;
+            fill: white;
+        }
+
+        .brand-text h1 {
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(to right, #ffffff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-text p {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .status-pill-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .pill {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--bg-card-border);
+            border-radius: 9999px;
+            padding: 6px 14px;
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--safe-green);
+            box-shadow: 0 0 10px var(--safe-green);
+            animation: pulse 1.8s infinite;
+        }
+
+        .pulse-dot.offline {
+            background-color: #64748b;
+            box-shadow: none;
+            animation: none;
+        }
+
+        .pulse-dot.danger {
+            background-color: var(--danger-red);
+            box-shadow: 0 0 14px var(--danger-red);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.7; }
+        }
+
+        /* BANNER */
+        #alert-banner {
+            display: none;
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.25), rgba(239, 68, 68, 0.08));
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            border-left: 6px solid var(--danger-red);
+            border-radius: 12px;
+            padding: 14px 20px;
+            margin-bottom: 24px;
+            align-items: center;
+            justify-content: space-between;
+            animation: flashBanner 1s infinite alternate;
+        }
+
+        @keyframes flashBanner {
+            0% { border-color: rgba(239, 68, 68, 0.4); }
+            100% { border-color: rgba(239, 68, 68, 0.9); box-shadow: 0 0 25px rgba(239, 68, 68, 0.35); }
+        }
+
+        #alert-banner .alert-title {
+            font-weight: 700;
+            font-size: 1rem;
+            color: #fca5a5;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* GRID LAYOUT */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 24px;
+        }
+
+        @media (max-width: 1200px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* VIDEO STREAM SECTION */
+        .video-card {
+            background: var(--bg-card);
+            border: 1px solid var(--bg-card-border);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(16px);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .card-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .view-tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 4px;
+            border-radius: 10px;
+            border: 1px solid var(--bg-card-border);
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-family: var(--font-main);
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--accent-cyan);
+            color: #041017;
+            box-shadow: 0 2px 10px rgba(6, 182, 212, 0.4);
+        }
+
+        .stream-viewport {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #04070e;
+            position: relative;
+            min-height: 440px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .stream-viewport img {
+            width: 100%;
+            height: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        .stream-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .stream-placeholder .spinner {
+            width: 44px;
+            height: 44px;
+            border: 3px solid rgba(6, 182, 212, 0.15);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* HEATMAP COLORMAP LEGEND BAR */
+        .heatmap-legend {
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid var(--bg-card-border);
+            border-radius: 10px;
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .legend-bar {
+            height: 12px;
+            border-radius: 6px;
+            background: linear-gradient(to right, #000004 0%, #320a5e 20%, #781c6d 40%, #bb3754 60%, #ed6925 80%, #fcb11a 92%, #fcfdbf 100%);
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.6);
+        }
+
+        .legend-labels {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
+
+        .legend-labels span strong {
+            color: var(--text-main);
+        }
+
+        /* SIDEBAR: RADAR & DETECTIONS */
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        /* SECTOR RADAR */
+        .radar-card {
+            background: var(--bg-card);
+            border: 1px solid var(--bg-card-border);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(16px);
+        }
+
+        .radar-sectors {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .sector-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--bg-card-border);
+            border-radius: 10px;
+            padding: 12px 8px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .sector-box.danger {
+            background: rgba(239, 68, 68, 0.15);
+            border-color: var(--danger-red);
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.25);
+        }
+
+        .sector-box.warning {
+            background: rgba(245, 158, 11, 0.15);
+            border-color: var(--warning-amber);
+        }
+
+        .sector-box.safe {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: var(--safe-green);
+        }
+
+        .sector-label {
+            font-size: 0.72rem;
+            font-family: var(--font-mono);
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .sector-count {
+            font-size: 1.4rem;
+            font-weight: 800;
+            font-family: var(--font-mono);
+            margin: 4px 0;
+        }
+
+        .sector-state {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        /* DETECTIONS LIST */
+        .telemetry-card {
+            background: var(--bg-card);
+            border: 1px solid var(--bg-card-border);
+            border-radius: 16px;
+            padding: 20px;
+            backdrop-filter: blur(16px);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            flex: 1;
+        }
+
+        .object-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 420px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .object-list::-webkit-scrollbar {
+            width: 4px;
+        }
+        .object-list::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+        }
+
+        .object-row {
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--bg-card-border);
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            transition: transform 0.2s ease;
+        }
+
+        .object-row:hover {
+            transform: translateY(-2px);
+        }
+
+        .object-row.danger {
+            border-left: 4px solid var(--danger-red);
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.1), rgba(0, 0, 0, 0.35));
+        }
+
+        .object-row.warning {
+            border-left: 4px solid var(--warning-amber);
+            background: linear-gradient(90deg, rgba(245, 158, 11, 0.08), rgba(0, 0, 0, 0.35));
+        }
+
+        .object-row.safe {
+            border-left: 4px solid var(--safe-green);
+        }
+
+        .obj-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .obj-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+            text-transform: capitalize;
+        }
+
+        .obj-badge {
+            font-family: var(--font-mono);
+            font-size: 0.68rem;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fcd34d;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+        }
+
+        .badge-safe {
+            background: rgba(16, 185, 129, 0.2);
+            color: #6ee7b7;
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+
+        .proximity-track {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 3px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .proximity-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .fill-danger { background: var(--danger-red); box-shadow: 0 0 8px var(--danger-red); }
+        .fill-warning { background: var(--warning-amber); }
+        .fill-safe { background: var(--safe-green); }
+
+        .obj-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+        }
+
+        .empty-telemetry {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            padding: 30px 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- HEADER -->
+        <header>
+            <div class="brand-section">
+                <div class="brand-logo">
+                    <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                </div>
+                <div class="brand-text">
+                    <h1>Spatial AI Mission Control</h1>
+                    <p>YOLOv8 Object Detection + Depth Anything V2 Metric Depth (metres)</p>
+                </div>
+            </div>
+
+            <div class="status-pill-group">
+                <div class="pill">
+                    <span id="live-dot" class="pulse-dot offline"></span>
+                    <span id="live-label">CONNECTING...</span>
+                </div>
+                <div class="pill">
+                    <span>DEV:</span>
+                    <strong id="device-label" style="color: var(--accent-cyan);">CPU</strong>
+                </div>
+                <div class="pill">
+                    <span>FPS:</span>
+                    <strong id="fps-label">--</strong>
+                </div>
+                <div class="pill">
+                    <span>OBJECTS:</span>
+                    <strong id="obj-count-label">0</strong>
+                </div>
+            </div>
+        </header>
+
+        <!-- CRITICAL PROXIMITY ALERT BANNER -->
+        <div id="alert-banner">
+            <div class="alert-title">
+                <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                <span id="banner-text">COLLISION ALERT: Object Detected Very Close!</span>
+            </div>
+            <span class="pill" style="border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; font-weight: 700;">PROXIMITY WARNING</span>
+        </div>
+
+        <!-- MAIN DASHBOARD CONTENT -->
+        <div class="dashboard-grid">
+            <!-- VIDEO CONTAINER -->
+            <div class="video-card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                        <span>Live Stream Feeds</span>
+                    </div>
+
+                    <div class="view-tabs">
+                        <button class="tab-btn active" onclick="switchStream('combined', event)">Dual Split View</button>
+                        <button class="tab-btn" onclick="switchStream('depth', event)">Depth Heatmap</button>
+                        <button class="tab-btn" onclick="switchStream('camera', event)">Vision Feed</button>
+                    </div>
+                </div>
+
+                <div class="stream-viewport" id="viewport-box">
+                    <img id="stream-img" alt="Spatial AI Stream">
+                    <div id="stream-fallback" class="stream-placeholder" style="display: none;">
+                        <div class="spinner"></div>
+                        <p style="font-weight: 600;">Waiting for Edge Camera Feed...</p>
+                        <span style="font-size: 0.8rem;">Ensure <code>python client.py</code> is running</span>
+                    </div>
+                </div>
+
+                <!-- HEATMAP COLORMAP SCALE / LEGEND -->
+                <div class="heatmap-legend">
+                    <div class="legend-bar"></div>
+                    <div class="legend-labels">
+                        <span><strong>DARK / COLD</strong> (Far Away: &gt; 2.5 m)</span>
+                        <span><strong>ORANGE</strong> (Mid Range: 1.2 - 2.5 m)</span>
+                        <span><strong>WHITE / HOT</strong> (Very Close: &lt; 1.2 m)</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SIDEBAR: RADAR & DETECTIONS -->
+            <div class="sidebar">
+                <!-- 3-SECTOR RADAR -->
+                <div class="radar-card">
+                    <div class="card-title">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 10 10"/><path d="m12 12 7-7"/></svg>
+                        <span>Spatial Sector Radar</span>
+                    </div>
+
+                    <div class="radar-sectors">
+                        <div class="sector-box" id="sector-left">
+                            <div class="sector-label">Left</div>
+                            <div class="sector-count" id="count-left">0</div>
+                            <div class="sector-state" id="state-left">CLEAR</div>
+                        </div>
+                        <div class="sector-box" id="sector-ahead">
+                            <div class="sector-label">Ahead</div>
+                            <div class="sector-count" id="count-ahead">0</div>
+                            <div class="sector-state" id="state-ahead">CLEAR</div>
+                        </div>
+                        <div class="sector-box" id="sector-right">
+                            <div class="sector-label">Right</div>
+                            <div class="sector-count" id="count-right">0</div>
+                            <div class="sector-state" id="state-right">CLEAR</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TELEMETRY / DETECTED OBJECTS LIST -->
+                <div class="telemetry-card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                            <span>Object Proximity Telemetry</span>
+                        </div>
+                        <span id="danger-badge-top" class="obj-badge badge-safe">SAFE</span>
+                    </div>
+
+                    <div class="object-list" id="objects-container">
+                        <div class="empty-telemetry">No objects currently detected.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'combined';
+        const streamImg = document.getElementById('stream-img');
+        const fallback = document.getElementById('stream-fallback');
+
+        function switchStream(mode, ev) {
+            currentMode = mode;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            (ev || window.event).target.classList.add('active');
+            streamImg.src = `/stream/${mode}?t=` + Date.now();
+        }
+
+        function handleStreamError() {
+            streamImg.style.display = 'none';
+            fallback.style.display = 'flex';
+        }
+
+        function handleStreamSuccess() {
+            streamImg.style.display = 'block';
+            fallback.style.display = 'none';
+        }
+
+        // attach handlers BEFORE starting the stream (inline onload could fire before this script existed)
+        streamImg.addEventListener('error', handleStreamError);
+        streamImg.addEventListener('load', handleStreamSuccess);
+        streamImg.src = '/stream/combined';
+
+        async function fetchTelemetry() {
+            try {
+                const res = await fetch('/api/telemetry');
+                if (!res.ok) return;
+                const data = await res.json();
+
+                // Live status indicators
+                const liveDot = document.getElementById('live-dot');
+                const liveLabel = document.getElementById('live-label');
+                const fpsLabel = document.getElementById('fps-label');
+                const deviceLabel = document.getElementById('device-label');
+                const objCountLabel = document.getElementById('obj-count-label');
+
+                if (data.active) {
+                    liveDot.className = data.danger_count > 0 ? 'pulse-dot danger' : 'pulse-dot';
+                    liveLabel.innerText = data.danger_count > 0 ? 'ALERT ACTIVE' : 'LIVE STREAM';
+                    liveLabel.style.color = data.danger_count > 0 ? '#fca5a5' : '#10b981';
+                    handleStreamSuccess();
+                } else {
+                    liveDot.className = 'pulse-dot offline';
+                    liveLabel.innerText = 'WAITING CLIENT';
+                    liveLabel.style.color = '#94a3b8';
+                }
+
+                fpsLabel.innerText = data.fps || '--';
+                deviceLabel.innerText = data.device || 'CPU';
+                objCountLabel.innerText = data.detections.length;
+
+                // Collision Banner
+                const banner = document.getElementById('alert-banner');
+                const bannerText = document.getElementById('banner-text');
+                const dangerBadgeTop = document.getElementById('danger-badge-top');
+
+                if (data.danger_count > 0) {
+                    banner.style.display = 'flex';
+                    bannerText.innerText = data.alert || `COLLISION WARNING: ${data.closest_object?.toUpperCase() || 'OBJECT'} IS VERY CLOSE!`;
+                    dangerBadgeTop.className = 'obj-badge badge-danger';
+                    dangerBadgeTop.innerText = `${data.danger_count} CLOSE`;
+                } else {
+                    banner.style.display = 'none';
+                    dangerBadgeTop.className = 'obj-badge badge-safe';
+                    dangerBadgeTop.innerText = 'PATH CLEAR';
+                }
+
+                // Update Sector Radar
+                const counts = { LEFT: 0, AHEAD: 0, RIGHT: 0 };
+                const states = { LEFT: 'safe', AHEAD: 'safe', RIGHT: 'safe' };
+
+                data.detections.forEach(d => {
+                    const sec = d.sector || 'AHEAD';
+                    counts[sec] = (counts[sec] || 0) + 1;
+                    if (d.status.includes('VERY CLOSE')) {
+                        states[sec] = 'danger';
+                    } else if (d.status.includes('MID') && states[sec] !== 'danger') {
+                        states[sec] = 'warning';
+                    }
+                });
+
+                ['LEFT', 'AHEAD', 'RIGHT'].forEach(sec => {
+                    const id = sec.toLowerCase();
+                    document.getElementById(`count-${id}`).innerText = counts[sec];
+                    const box = document.getElementById(`sector-${id}`);
+                    const stateEl = document.getElementById(`state-${id}`);
+                    box.className = `sector-box ${states[sec]}`;
+                    stateEl.innerText = states[sec].toUpperCase();
+                });
+
+                // Populate Object Proximity Cards
+                const container = document.getElementById('objects-container');
+                if (data.detections.length === 0) {
+                    container.innerHTML = '<div class="empty-telemetry">No objects currently in frame.</div>';
+                    return;
+                }
+
+                let html = '';
+                data.detections.forEach(obj => {
+                    const isDanger = obj.status.includes('VERY CLOSE');
+                    const isWarning = obj.status.includes('MID');
+
+                    const rowClass = isDanger ? 'danger' : (isWarning ? 'warning' : 'safe');
+                    const badgeClass = isDanger ? 'badge-danger' : (isWarning ? 'badge-warning' : 'badge-safe');
+                    const fillClass = isDanger ? 'fill-danger' : (isWarning ? 'fill-warning' : 'fill-safe');
+
+                    // Estimate proximity percentage (depth > 600 is close, max clamped around 1000)
+                    const percent = obj.meters !== undefined
+                        ? Math.min(100, Math.max(10, Math.round(100 * (1 - (obj.meters - 0.3) / 3.7))))
+                        : Math.min(100, Math.max(10, Math.round((obj.depth_val / 900) * 100)));
+
+                    html += `
+                        <div class="object-row ${rowClass}">
+                            <div class="obj-top">
+                                <span class="obj-name">${obj.label}</span>
+                                <span class="obj-badge ${badgeClass}">${obj.status}</span>
+                            </div>
+                            <div class="proximity-track">
+                                <div class="proximity-fill ${fillClass}" style="width: ${percent}%;"></div>
+                            </div>
+                            <div class="obj-meta">
+                                <span>Grid: <strong>${obj.grid}</strong></span>
+                                ${obj.meters !== undefined ? `<span>Distance: <strong>${obj.meters.toFixed(1)} m</strong></span>` : `<span>Depth Metric: <strong>${obj.depth_val}</strong></span>`}
+                            </div>
+                            ${obj.facing ? `<div class="obj-meta"><span>Facing: <strong>${obj.facing}</strong></span><span>Head: <strong>${obj.head || '-'}</strong></span><span>Gender: <strong>${obj.gender || '-'}</strong></span></div>` : ''}
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+
+            } catch (err) {
+                console.error("Telemetry fetch error:", err);
+            }
+        }
+
+        // Poll telemetry every 200 milliseconds
+        setInterval(fetchTelemetry, 200);
+        fetchTelemetry();
+    </script>
+</body>
+</html>

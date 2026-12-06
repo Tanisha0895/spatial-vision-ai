@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Spatial Vision AI</title>
+<!--
+  Spatial Vision AI - phone app (End-Sem goal A).
+  Served by server.py at /app. The phone's camera streams JPEG frames over a WebSocket (/ws, goal B);
+  the server runs the AI and answers with detections + an alert sentence; the phone speaks it with its
+  own text-to-speech voice, vibrates for very close objects, and listens for voice commands.
+
+  Voice commands: "start" / "resume", "pause" / "stop", "where am I" / "what's around",
+                  "repeat", "help".   Touch: tap anywhere = "what's around"; button = pause/resume.
+  Alert timing is the same as the desktop system (alerts.py): max 4 repeats, 5 s gap, 30 s cooldown,
+  a hazard counts as new only if it was not seen in the last 10 s (a new one is announced after 2 s);
+  a hazard must appear in 2 of the last 3 frames before it counts (debounce).
+-->
+<style>
+  :root {
+    --bg: #000; --panel: #111; --ink: #fff; --muted: #b8b8b8;
+    --accent: #ffd400;          /* high-contrast yellow on black for low-vision users */
+    --danger: #ff3b30; --mid: #ffcc00; --far: #34c759; --line: #333;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; overflow: hidden;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+  /* ---------- start screen ---------- */
+  #start { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: 28px; padding: 24px; text-align: center; }
+  #start h1 { font-size: 28px; letter-spacing: .5px; }
+  #start p { color: var(--muted); font-size: 17px; line-height: 1.45; max-width: 420px; }
+  #startBtn { width: min(78vw, 320px); aspect-ratio: 1; border-radius: 50%; border: 6px solid var(--accent);
+    background: #1a1600; color: var(--accent); font-size: 30px; font-weight: 800; cursor: pointer; }
+  #startBtn:active { transform: scale(.97); }
+  #startErr { color: var(--danger); font-size: 16px; max-width: 420px; }
+
+  /* ---------- live screen ---------- */
+  #top { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 14px; }
+  #conn { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+  #dot { width: 12px; height: 12px; border-radius: 50%; background: #666; }
+  #dot.ok { background: var(--far); } #dot.bad { background: var(--danger); }
+  #stats { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  #view { position: relative; flex: 1; min-height: 0; background: #000; }
+  #view video, #view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #banner { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 16px; font-size: 20px; font-weight: 800;
+    background: rgba(255, 59, 48, .92); color: #fff; display: none; }
+  #paused { position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.72); font-size: 34px; font-weight: 800; color: var(--accent); }
+
+  #bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 12px; background: var(--panel);
+    border-top: 1px solid var(--line); }
+  #bottom button { min-height: 64px; border-radius: 14px; font-size: 20px; font-weight: 800; cursor: pointer;
+    border: 3px solid var(--accent); background: #000; color: var(--accent); }
+  #bottom button.on { background: var(--accent); color: #000; }
+  #heard { grid-column: 1 / -1; min-height: 22px; color: var(--muted); font-size: 15px; text-align: center; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+
+<section id="start" aria-label="Start">
+  <h1>Spatial Vision AI</h1>
+  <button id="startBtn" aria-label="Start guidance">START</button>
+  <p>Point the back camera forward. You will hear a warning when something is very close.<br>
+     Say <b>"where am I"</b>, <b>"pause"</b>, <b>"resume"</b>, <b>"repeat"</b> or <b>"help"</b>.
+     Tap the screen to hear what is around you.</p>
+  <div id="startErr" role="alert"></div>
+</section>
+
+<header id="top">
+  <div id="conn"><span id="dot"></span><span id="connText">Connecting…</span></div>
+  <div id="stats">– FPS · – ms</div>
+</header>
+
+<main id="view" aria-label="Camera view. Tap to hear what is around you.">
+  <video id="video" playsinline muted></video>
+  <canvas id="overlay"></canvas>
+  <div id="banner" role="status"></div>
+  <div id="paused">PAUSED</div>
+</main>
+
+<footer id="bottom">
+  <button id="pauseBtn" aria-label="Pause guidance">PAUSE</button>
+  <button id="micBtn" aria-label="Voice commands">VOICE ON</button>
+  <div id="heard" aria-live="polite"></div>
+</footer>
+<div id="live" class="sr" aria-live="assertive"></div>
+
+<script>
+"use strict";
+// ======================================================================= settings
+const SEND_WIDTH = 512, JPEG_QUALITY = 0.65, REPLY_TIMEOUT_MS = 8000, FIRST_REPLY_TIMEOUT_MS = 20000;   // small frames: also fast over the internet link
+const MAX_REPEATS = 4, GAP_S = 5, COOLDOWN_S = 30, NEW_HAZARD_GAP_S = 2, CLEAR_S = 2, HAZARD_MEMORY_S = 10;
+const MAX_OBJECTS_IN_SENTENCE = 3;
+const COLORS = { "VERY CLOSE": "#ff3b30", "MID RANGE": "#ffcc00", "FAR AWAY": "#34c759" };
+
+// ======================================================================= state
+const $ = id => document.getElementById(id);
+const video = $("video"), overlay = $("overlay"), ctx = overlay.getContext("2d");
+const grab = document.createElement("canvas"), gctx = grab.getContext("2d");
+let ws = null, running = false, paused = false, waiting = false, lastSend = 0, gotReply = false;
+let pitch = null, tiltBadSince = 0, lastTiltHint = -1e9, audioCtx = null, lastTick = 0;
+
+// ---- phone tilt (gravity sensor): degrees the camera looks BELOW the horizon (0 = straight ahead)
+window.addEventListener("deviceorientation", e => {
+  if (e.beta === null) return;
+  pitch = Math.max(-30, Math.min(90, 90 - e.beta));
+});
+function tiltHint() {
+  // too upright: obstacles near the feet are out of view; too low: only the floor is seen
+  if (pitch === null || paused) return;
+  const now = performance.now();
+  const bad = pitch < 5 ? "Tilt the phone down a little." : pitch > 55 ? "Raise the phone a little." : null;
+  if (!bad) { tiltBadSince = 0; return; }
+  if (!tiltBadSince) tiltBadSince = now;
+  if (now - tiltBadSince > 3000 && now - lastTiltHint > 25000 && !isSpeaking()) { say(bad); lastTiltHint = now; }
+}
+// ---- quiet tick while answers keep coming: silence then means "something is wrong", never "all clear"
+function tickSound() {
+  const now = performance.now();
+  if (!audioCtx || paused || now - lastTick < 1500) return;
+  lastTick = now;
+  try {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.frequency.value = 1800; g.gain.value = 0.04;
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + 0.015);
+  } catch (_) {}
+}
+let last = { detections: [], alert: null, width: 640, height: 480 };
+let connected = false, connLostSpoken = false, everConnected = false;
+let fps = 0, lastFrameT = 0, rtt = 0;
+window.__spoken = [];                         // test hook: everything the app said
+
+// ======================================================================= speech output
+const synth = window.speechSynthesis;
+let voice = null;
+function pickVoice() {
+  const vs = synth ? synth.getVoices() : [];
+  voice = vs.find(v => /en[-_]IN/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if (synth) { pickVoice(); synth.onvoiceschanged = pickVoice; }
+
+let speakingUntil = 0;   // fallback when the browser never fires "end" (some headless/old engines)
+function isSpeaking() { return (synth && synth.speaking) || performance.now() < speakingUntil; }
+function say(text, { interrupt = false } = {}) {
+  window.__spoken.push({ t: Math.round(performance.now()), text });
+  $("live").textContent = text;               // screen readers (TalkBack / VoiceOver) also get it
+  if (!synth) return true;
+  if (interrupt) synth.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  if (voice) u.voice = voice;
+  u.lang = voice ? voice.lang : "en-US";
+  u.rate = 1.05;
+  speakingUntil = performance.now() + 450 + 65 * text.length;
+  u.onend = u.onerror = () => { speakingUntil = 0; };
+  synth.speak(u);
+  return true;
+}
+
+// ======================================================================= alert sentence (same as alerts.py)
+const FACING_WORDS = { FRONT: "facing you", BACK: "facing away" };
+const PLURAL = { person: "people", bus: "buses", couch: "couches", bench: "benches" };
+function hazards(dets) {
+  return dets.filter(d => d.status === "VERY CLOSE")
+             .sort((a, b) => b.depth_val - a.depth_val).slice(0, MAX_OBJECTS_IN_SENTENCE);
+}
+function hazardKey(dets) { return hazards(dets).map(d => `${d.label}:${d.sector}`).sort(); }
+
+// ======================================================================= alert timing (same as AlertManager)
+const am = { seen: {}, count: 0, last: -1e9, clearSince: null, recent: [] };   // seen: hazard -> last time seen
+function updateAlerts(dets, alertText) {
+  const now = performance.now() / 1000;
+  // debounce: a hazard must be in 2 of the last 3 frames (a one-frame false detection never alerts)
+  am.recent = [...am.recent, new Set(hazardKey(dets))].slice(-3);
+  const key = [...am.recent[am.recent.length - 1]].filter(k => am.recent.filter(r => r.has(k)).length >= 2).sort();
+  if (!key.length) {
+    if (am.clearSince === null) am.clearSince = now;
+    if (now - am.clearSince >= CLEAR_S) am.count = 0;
+    return;
+  }
+  am.clearSince = null;
+  let gap = GAP_S;
+  // new = not seen at all in the last 10 s (a flickering detection is not a new hazard)
+  if (key.some(k => now - (am.seen[k] ?? -1e9) > HAZARD_MEMORY_S)) { am.count = 0; gap = NEW_HAZARD_GAP_S; }
+  for (const k of key) am.seen[k] = now;
+  if (am.count >= MAX_REPEATS) {
+    if (now - am.last >= COOLDOWN_S) am.count = 0; else return;
+  }
+  if (now - am.last >= gap && !isSpeaking() && alertText) {
+    say(alertText);
+    am.count += 1; am.last = now;
+    if (navigator.vibrate) navigator.vibrate([180, 80, 180]);   // haptic warning (Android)
+  }
+}
+
+// ======================================================================= "where am I" scene summary
+function describe() {
+  const dets = last.detections || [];
+  if (!connected) return "I am not connected to the server, so I cannot see right now.";
+  if (!dets.length) return "I don't see any objects right now. The path looks clear.";
+  const groups = {};
+  for (const d of dets) {
+    const k = `${d.label}|${d.direction}`;
+    (groups[k] = groups[k] || []).push(d);
+  }
+  const parts = Object.entries(groups)
+    .sort((a, b) => Math.max(...b[1].map(d => d.depth_val)) - Math.max(...a[1].map(d => d.depth_val)))
+    .slice(0, 4)
+    .map(([k, ds]) => {
+      const [label, dir] = k.split("|");
+      const name = ds.length > 1 ? `${ds.length} ${PLURAL[label] || label + "s"}` : `a ${label}`;
+      return `${name} ${dir}`;
+    });
+  const closest = [...dets].sort((a, b) => b.depth_val - a.depth_val)[0];
+  const level = { "VERY CLOSE": "very close", "MID RANGE": "at middle distance", "FAR AWAY": "far away" }[closest.status];
+  const how = closest.meters !== undefined ? sayDistance(closest.meters) : level;
+  let s = `I see ${parts.join(", ")}. The closest is the ${closest.label} ${closest.direction}, ${how}.`;
+  if (closest.label === "person" && FACING_WORDS[closest.facing]) s += ` They are ${FACING_WORDS[closest.facing]}.`;
+  return s;
+}
+
+function sayDistance(m) { return m < 1 ? `${Math.round(m * 10) * 10} centimeters` : `${m.toFixed(1)} meters`; }
+
+// ======================================================================= commands (voice + buttons)
+function handleCommand(raw) {
+  const t = raw.toLowerCase();
+  $("heard").textContent = `Heard: "${raw}"`;
+  if (/(where am i|what('| i)?s around|around me|describe|what do you see)/.test(t)) {
+    say(describe(), { interrupt: true });
+  } else if (/\b(pause|stop|quiet|silence)\b/.test(t)) {
+    setPaused(true);
+  } else if (/\b(start|resume|continue|go)\b/.test(t)) {
+    setPaused(false);
+  } else if (/\b(repeat|again)\b/.test(t)) {
+    say(last.alert || "No warning right now.", { interrupt: true });
+  } else if (/\bhelp\b/.test(t)) {
+    say("Say: where am I, pause, resume, or repeat. Tap the screen to hear what is around you.", { interrupt: true });
+  } else {
+    return false;
+  }
+  return true;
+}
+window.handleCommand = handleCommand;        // test hook
+
+function setPaused(p) {
+  paused = p;
+  $("paused").style.display = p ? "flex" : "none";
+  $("pauseBtn").textContent = p ? "RESUME" : "PAUSE";
+  $("pauseBtn").classList.toggle("on", p);
+  $("pauseBtn").setAttribute("aria-label", p ? "Resume guidance" : "Pause guidance");
+  say(p ? "Guidance paused." : "Guidance resumed.", { interrupt: true });
+}
+
+// ======================================================================= voice recognition
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, micOn = false;
+function startMic() {
+  if (!SR) { $("micBtn").textContent = "NO VOICE INPUT"; $("micBtn").disabled = true; return; }
+  rec = new SR();
+  rec.lang = "en-IN"; rec.continuous = true; rec.interimResults = false;
+  rec.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++)
+      if (e.results[i].isFinal) handleCommand(e.results[i][0].transcript.trim());
+  };
+  rec.onend = () => { if (micOn) setTimeout(() => { try { rec.start(); } catch (_) {} }, 300); };  // keep listening
+  rec.onerror = e => { if (e.error === "not-allowed") { micOn = false; updateMicBtn(); } };
+  micOn = true; updateMicBtn();
+  try { rec.start(); } catch (_) {}
+}
+function updateMicBtn() {
+  $("micBtn").textContent = micOn ? "VOICE ON" : "VOICE OFF";
+  $("micBtn").classList.toggle("on", micOn);
+}
+
+// ======================================================================= WebSocket to the server
+function wsUrl() { return (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"; }
+function connect() {
+  ws = new WebSocket(wsUrl());
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => setConnected(true);
+  ws.onclose = ws.onerror = () => { setConnected(false); waiting = false; setTimeout(connect, 2000); };
+  ws.onmessage = e => {
+    waiting = false;
+    gotReply = true;
+    const now = performance.now();
+    rtt = now - lastSend;
+    if (lastFrameT) fps = 0.8 * fps + 0.2 * (1000 / (now - lastFrameT));
+    lastFrameT = now;
+    const r = JSON.parse(e.data);
+    if (r.error) return;
+    last = r;
+    draw();
+    $("stats").textContent = `${fps.toFixed(1)} FPS · ${Math.round(rtt)} ms`;
+    const b = $("banner");
+    b.style.display = r.alert ? "block" : "none";
+    b.textContent = r.alert || "";
+    if (!paused) updateAlerts(r.detections, r.alert);
+    tickSound();
+    tiltHint();
+  };
+}
+function setConnected(ok) {
+  if (ok === connected) return;
+  connected = ok;
+  $("dot").className = ok ? "ok" : "bad";
+  $("connText").textContent = ok ? "Connected" : "Connection lost";
+  if (ok) {
+    if (everConnected && connLostSpoken) say("Connection restored.");
+    everConnected = true; connLostSpoken = false;
+  } else {
+    // never leave old boxes / an old warning on screen: they no longer describe the scene
+    last = { detections: [], alert: null, width: last.width, height: last.height };
+    draw();
+    $("banner").style.display = "block";
+    $("banner").textContent = "Connection lost — guidance paused";
+    if (running && everConnected && !connLostSpoken) {
+      say("Connection lost. Guidance paused.", { interrupt: true });
+      connLostSpoken = true;
+    }
+  }
+}
+
+// ======================================================================= camera -> server loop
+function tick() {
+  if (!running) return;
+  requestAnimationFrame(tick);
+  const limit = gotReply ? REPLY_TIMEOUT_MS : FIRST_REPLY_TIMEOUT_MS;   // first answer can be slow over the internet
+  if (waiting && performance.now() - lastSend > limit) { waiting = false; setConnected(false); }
+  if (paused || waiting || !ws || ws.readyState !== 1 || !video.videoWidth) return;
+  const w = SEND_WIDTH, h = Math.round(video.videoHeight * SEND_WIDTH / video.videoWidth);
+  if (grab.width !== w || grab.height !== h) { grab.width = w; grab.height = h; }
+  gctx.drawImage(video, 0, 0, w, h);
+  waiting = true;
+  grab.toBlob(b => {
+    if (!b || !ws || ws.readyState !== 1) { waiting = false; return; }
+    b.arrayBuffer().then(buf => {
+      lastSend = performance.now();
+      if (pitch !== null) ws.send(JSON.stringify({ pitch: Math.round(pitch * 10) / 10 }));
+      ws.send(buf);
+    });
+  }, "image/jpeg", JPEG_QUALITY);
+}
+
+// ======================================================================= drawing (same look as drawing.py)
+function draw() {
+  const r = overlay.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  overlay.width = r.width * dpr; overlay.height = r.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, r.width, r.height);
+  // where the video is drawn inside the element (object-fit: contain)
+  const s = Math.min(r.width / last.width, r.height / last.height);
+  const ox = (r.width - last.width * s) / 2, oy = (r.height - last.height * s) / 2;
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1;
+  for (const k of [1, 2]) {
+    ctx.beginPath(); ctx.moveTo(ox + k * last.width * s / 3, oy); ctx.lineTo(ox + k * last.width * s / 3, oy + last.height * s); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(ox, oy + k * last.height * s / 3); ctx.lineTo(ox + last.width * s, oy + k * last.height * s / 3); ctx.stroke();
+  }
+  ctx.font = "bold 14px system-ui, sans-serif";
+  for (const d of last.detections) {
+    const [x1, y1, x2, y2] = d.bbox, c = COLORS[d.status] || "#fff";
+    ctx.strokeStyle = c; ctx.lineWidth = 3;
+    ctx.strokeRect(ox + x1 * s, oy + y1 * s, (x2 - x1) * s, (y2 - y1) * s);
+    const tag = d.label + (d.facing ? ` · ${d.facing.toLowerCase()}` : "") +
+      (d.meters !== undefined ? ` · ${d.meters.toFixed(1)} m` : ` · ${d.status.toLowerCase()}`);
+    const tw = ctx.measureText(tag).width + 10, ty = Math.max(oy + y1 * s - 22, oy);
+    const tx = Math.max(0, Math.min(ox + x1 * s, r.width - tw));   // keep the label on screen
+    ctx.fillStyle = c; ctx.fillRect(tx, ty, tw, 22);
+    ctx.fillStyle = "#000"; ctx.fillText(tag, tx + 5, ty + 16);
+  }
+}
+
+// ======================================================================= start (needs a tap: browsers
+// only allow camera, microphone and speech after a user gesture)
+async function start() {
+  $("startErr").textContent = "";
+  if (!window.isSecureContext) {
+    $("startErr").textContent = "The camera needs a secure page. Open the https:// address printed by the server.";
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    video.srcObject = stream;
+    await video.play();
+  } catch (e) {
+    $("startErr").textContent = "Camera not available: " + e.message + ". Allow camera access and try again.";
+    return;
+  }
+  try {   // iPhone asks permission for the tilt sensor; Android gives it without asking
+    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === "function")
+      await DeviceOrientationEvent.requestPermission();
+  } catch (_) {}
+  try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) {}
+  $("start").style.display = "none";
+  running = true;
+  say("Guidance started. Say where am I at any time.");
+  try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (_) {}   // keep screen on
+  connect();
+  startMic();
+  requestAnimationFrame(tick);
+}
+
+$("startBtn").addEventListener("click", start);
+$("pauseBtn").addEventListener("click", () => setPaused(!paused));
+$("micBtn").addEventListener("click", () => {
+  if (!rec) return startMic();
+  micOn = !micOn; updateMicBtn();
+  if (micOn) { try { rec.start(); } catch (_) {} } else rec.stop();
+});
+$("view").addEventListener("click", () => say(describe(), { interrupt: true }));
+window.addEventListener("resize", draw);
+</script>
+</body>
+</html>

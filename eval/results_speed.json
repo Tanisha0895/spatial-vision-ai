@@ -1,0 +1,22 @@
+{
+ "frame": "640x480",
+ "frames": 100,
+ "cpu_threads": 2,
+ "ms": {
+  "yolov8n": 81.2,
+  "yolov8s": 207.9,
+  "yolov8m": 493.4,
+  "yolov8l": 1004.8,
+  "midas_small": 122.9,
+  "yolov8n_pose": 87.5,
+  "yunet_face": 17.8,
+  "pipeline_full": 207.4,
+  "pipeline_no_face_dir": 201.5,
+  "pipeline_full_person_frames": 305.8,
+  "pipeline_no_face_dir_person_frames": 196.2
+ },
+ "fps_pipeline_no_face_dir": 5.0,
+ "fps_pipeline_full": 4.8,
+ "fps_person_frames_full": 3.3,
+ "fps_person_frames_no_face_dir": 5.1
+}

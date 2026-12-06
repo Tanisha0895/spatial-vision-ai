@@ -1,0 +1,13 @@
+{
+ "pose": {
+  "kp_conf": 0.85,
+  "yaw_thr": 0.7,
+  "ear_conf": 0.2
+ },
+ "yunet": {
+  "lm_thr": 0.2
+ },
+ "mtcnn": {
+  "lm_thr": 0.25
+ }
+}
