@@ -1,0 +1,10 @@
+.venv/
+data/
+__pycache__/
+*.pt
+*.onnx
+certs/
+tools/
+screenshots/
+phone_link.txt
+eval/*.pkl
